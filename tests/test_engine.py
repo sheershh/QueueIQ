@@ -177,3 +177,20 @@ def test_real_engine_matches_deployed_service():
         assert_close(svc.percentiles(p), eng.percentiles(eng_input(p)))
     for p in ps[:3]:
         assert_close(svc.explain(p), eng.explain(eng_input(p)))
+
+
+def test_coalition_walk_matches_scoring_every_mixed_row(pair):
+    """CompactForest.coalition_hazard equals scoring all 2^groups x background rows directly."""
+    svc, eng = pair
+    B, n = eng.background, len(eng.groups)
+    coalitions = np.arange(2**n)
+    for p in sample_inputs(svc, 6, seed=5):
+        z = eng.transform(eng.raw_features(eng_input(p)))
+        frame = np.repeat(B[None], len(coalitions), axis=0)
+        for g, cols in enumerate(eng.spec["group_columns"][name] for name in eng.groups):
+            use = np.flatnonzero((coalitions >> g) & 1)
+            frame[np.ix_(use, np.arange(len(B)), cols)] = z[cols]
+        for f in eng.forests.values():
+            want = f.cumulative_hazard(frame.reshape(-1, B.shape[1]), months=60)
+            got = f.coalition_hazard(z, B, eng.column_group, n, 60).reshape(-1, 60)
+            assert np.abs(got - want).max() < 1e-12

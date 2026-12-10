@@ -773,3 +773,29 @@ against LBNL's "over 5 years". The full table is in `reports/eda.md`.
 - **Alternatives considered:** distilling the forest into a smaller surrogate model (would change the
   predictions and need a new evaluation); precomputing answers for a grid of inputs (capacity is continuous
   and explanations would take days to precompute); a paid server for the full model (not zero-cost).
+
+### D-063: Host the lean engine as a cached serverless API on Vercel (free Hobby plan)
+- **What:** `queueiq.engine.api` serves the lean engine (D-062) with FastAPI under `/api/v1`: the same
+  answers and input errors as `api/main.py` (tests/test_engine_api.py compares them), plus GET versions
+  of predict, explain, percentiles and comparable history. `make deploy-api` builds `build/vercel/`
+  (entry point, pinned requirements, exactly the 14 modules the API imports, the 55 MB engine files)
+  and deploys it with the Vercel CLI, so the arrays never enter git. Live: https://queueiq-blond.vercel.app.
+  `ProjectInput` and `InputError` moved to `service/schema.py` (no pandas) so both APIs share them.
+- **Caching:** a successful GET depends only on its URL and the model build, so it is sent with
+  `s-maxage` of a year (browsers: one hour). Vercel empties its CDN cache on every deployment, so a cached
+  answer never outlives its model. Errors are never cached, and unknown query parameters are rejected
+  (422). Building one canonical URL per project (parameter order, number format) is the client's job.
+- **Region:** functions run in iad1 (Washington, D.C.): the model is about US projects and its users are
+  US developers. Cached answers are served from the CDN location nearest the user.
+- **Explanations under load:** the first load test (16 new explanations at once) had 6 of 60 time out at
+  30 s, median 20 s: the host packs concurrent requests onto one 1-vCPU instance. Explanations now walk
+  each tree once per background row and fork only where the project and that row would split
+  differently (`CompactForest.coalition_hazard`; identical leaves, checked in tests). Server time for a
+  PJM/VA solar explanation fell from about 2.0 s to 0.65 s, and the rerun had 60/60 succeed (median 5.1 s
+  at 16 concurrent). `reports/load_test.md` holds the latest run.
+- **Not used:** Vercel's per-function `maxConcurrency` (beta, "subject to different pricing", which
+  conflicts with the zero-cost rule); a separate function for explanations (possible later).
+- **Limits:** the account has no payment method, so nothing can be billed. Anyone can skip the cache by
+  varying `name` or capacity; each such request runs the function once (about 20 ms for a prediction,
+  0.65 s for an explanation). Rate limiting with Vercel Firewall is a next step. `make vercel-bundle`
+  keeps `.env*` files out of uploads (`vercel link` writes a token to `.env.local`).
