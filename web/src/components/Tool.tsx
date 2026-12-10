@@ -30,7 +30,7 @@ const PRESETS = [50, 150, 500];
 
 function MapPlaceholder({ text }: { text: string }) {
   return (
-    <div className="flex h-full w-full items-center justify-center rounded-lg bg-[#F7F8F6] text-muted">{text}</div>
+    <div className="flex h-full w-full items-center justify-center rounded-lg bg-panel text-muted">{text}</div>
   );
 }
 
@@ -54,8 +54,8 @@ function Segmented<T extends string>({
         {options.map((o) => (
           <label
             key={o}
-            className={`cursor-pointer rounded-[5px] px-3 py-[6px] text-[15px] font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-teal ${
-              o === value ? "bg-teal text-white" : "text-ink hover:bg-teal-soft"
+            className={`cursor-pointer rounded-[5px] px-3 py-[6px] text-[15px] font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sodium ${
+              o === value ? "bg-ink text-paper" : "text-ink hover:bg-ink/10"
             }`}
           >
             <input type="radio" className="sr-only" checked={o === value} onChange={() => onChange(o)} />
@@ -140,12 +140,12 @@ export default function Tool({ site }: { site: Site }) {
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-      <h2 className="font-display text-[40px] leading-tight font-semibold md:text-[48px]">Check a project</h2>
-      <p className="mt-2 max-w-[42rem] text-muted">
+      <h1 className="text-[44px] leading-[1.04] font-medium tracking-[-0.035em] md:text-[64px]">Check a project</h1>
+      <p className="mt-4 max-w-[42rem] text-[18px] text-ink/75">
         Pick a county on the map, then describe the project. The answer updates as you change it.
       </p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
         <div>
           <div className="h-[320px] sm:h-[400px] md:h-[500px]">
             {map ? (
@@ -201,7 +201,7 @@ export default function Tool({ site }: { site: Site }) {
             </p>
           )}
           <details className="group rounded-md border border-rule bg-panel px-4 py-3">
-            <summary className="cursor-pointer font-medium text-teal">Choose from a list instead</summary>
+            <summary className="cursor-pointer font-medium text-sodium">Choose from a list instead</summary>
             <div className="mt-3 space-y-3">
               <label className="block">
                 <span className="text-[15px] text-muted">State</span>
@@ -264,7 +264,7 @@ export default function Tool({ site }: { site: Site }) {
                 type="button"
                 onClick={() => setCapText(String(p))}
                 className={`rounded-md border px-3 py-[7px] text-[15px] font-medium transition-colors ${
-                  capText === String(p) ? "border-teal bg-teal-soft text-teal-deep" : "border-rule bg-panel hover:bg-teal-soft"
+                  capText === String(p) ? "border-ink bg-ink/10 text-ink" : "border-rule bg-panel hover:bg-ink/10"
                 }`}
               >
                 {p} MW
@@ -283,7 +283,7 @@ export default function Tool({ site }: { site: Site }) {
               disabled={fuel === "battery"}
               onChange={(e) => setStorage(e.target.checked)}
             />
-            <span className="relative h-6 w-11 rounded-full bg-rule transition-colors peer-checked:bg-teal peer-focus-visible:outline-2 peer-focus-visible:outline-teal after:absolute after:top-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+            <span className="relative h-6 w-11 rounded-full bg-rule transition-colors peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-sodium after:absolute after:top-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-ink after:transition-transform peer-checked:after:bg-paper peer-checked:after:translate-x-5" />
             <span className="text-[15px]">
               {fuel === "battery" ? "A battery project is storage by definition" : "Paired with battery storage"}
             </span>
@@ -292,7 +292,7 @@ export default function Tool({ site }: { site: Site }) {
       </div>
 
       {problems && (
-        <div role="alert" className="mt-6 rounded-md border border-withdrawn/40 bg-[#FCEDE6] px-4 py-3 text-[15px]">
+        <div role="alert" className="mt-6 rounded-md border border-withdrawn/40 bg-withdrawn/10 px-4 py-3 text-[15px]">
           {problems.map((p) => (
             <p key={p}>{p}</p>
           ))}

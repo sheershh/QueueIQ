@@ -122,7 +122,19 @@ export interface BandOutcome {
   cases: number;
 }
 
+export interface Story {
+  n: number;
+  years: [number, number];
+  isos: string[];
+  gw: number;
+  outcomes: Record<"withdrawn" | "operational" | "waiting", { n: number; gw: number }>;
+  as_of: string;
+  counties_with_requests: number;
+  busiest_county: { key: string; name: string; state: string; requests: number };
+}
+
 export interface Site {
+  story: Story;
   hero: {
     years: [number, number];
     horizon_months: number;

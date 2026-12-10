@@ -11,20 +11,20 @@ import { shareText } from "@/lib/format";
 import {
   type CountyFeature,
   type MapData,
-  NO_DATA,
   rampColor,
   rgb,
   type StateFeature,
   stateCenter,
 } from "@/lib/geo";
+import { C } from "@/lib/palette";
 
 const METERS_PER_SQRT_REQUEST = 12_000;
 const HOME: MapViewState = { longitude: -95.5, latitude: 38.6, zoom: 3.25, pitch: 45, bearing: -8 };
 // Phones: further out and less tilted, so the whole covered area fits a narrow box.
 const PHONE_HOME: MapViewState = { longitude: -97, latitude: 39.5, zoom: 2.05, pitch: 25, bearing: -4 };
 const home = () => (typeof window !== "undefined" && window.innerWidth < 640 ? PHONE_HOME : HOME);
-const SELECTED = rgb("#1E2522");
-const HOVER = rgb("#0E6B66", 220);
+const SELECTED = rgb(C.ink);
+const HOVER = rgb("#FFFFFF", 150);
 
 interface Props {
   data: MapData;
@@ -66,8 +66,8 @@ export default function MapPicker({ data, state, county, assumedKey, onSelect }:
       data: data.states,
       filled: true,
       stroked: true,
-      getFillColor: (f) => (f.properties.covered ? rgb("#E9EDEA") : rgb(NO_DATA, 160)),
-      getLineColor: rgb("#AEB8B3"),
+      getFillColor: (f) => (f.properties.covered ? rgb("#111B2E") : rgb("#0A1120")),
+      getLineColor: rgb("#2C3A52"),
       lineWidthMinPixels: 0.8,
     }),
     new GeoJsonLayer<CountyFeature["properties"]>({
@@ -93,7 +93,7 @@ export default function MapPicker({ data, state, county, assumedKey, onSelect }:
     setView((v) => ({ ...v, zoom: Math.min(9, Math.max(2.5, v.zoom + by)), transitionDuration: reduce ? 0 : 250 }));
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-lg bg-[#F7F8F6]">
+    <div className="relative h-full w-full overflow-hidden rounded-lg bg-panel">
       <DeckGL
         views={new MapView({ repeat: false })}
         viewState={view}
@@ -110,9 +110,10 @@ export default function MapPicker({ data, state, county, assumedKey, onSelect }:
               `${p.requests.toLocaleString("en-US")} request${p.requests === 1 ? "" : "s"} filed in the five years before 2026` +
               (p.share === null ? "" : `, ${shareText(p.share)} already withdrawn`),
             style: {
-              background: "#1E2522",
-              color: "#fff",
-              fontFamily: "var(--font-barlow), sans-serif",
+              background: C.panel,
+              color: C.ink,
+              border: `1px solid ${C.rule}`,
+              fontFamily: "var(--font-manrope), sans-serif",
               fontSize: "14px",
               lineHeight: "1.4",
               padding: "8px 10px",
@@ -124,15 +125,15 @@ export default function MapPicker({ data, state, county, assumedKey, onSelect }:
         }}
       />
       <div className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-md border border-rule bg-panel text-[18px] leading-none shadow-sm">
-        <button type="button" aria-label="Zoom in" className="px-3 py-2 hover:bg-teal-soft" onClick={() => zoom(0.6)}>
+        <button type="button" aria-label="Zoom in" className="px-3 py-2 hover:bg-ink/10" onClick={() => zoom(0.6)}>
           +
         </button>
-        <button type="button" aria-label="Zoom out" className="border-t border-rule px-3 py-2 hover:bg-teal-soft" onClick={() => zoom(-0.6)}>
+        <button type="button" aria-label="Zoom out" className="border-t border-rule px-3 py-2 hover:bg-ink/10" onClick={() => zoom(-0.6)}>
           −
         </button>
         <button
           type="button"
-          className="border-t border-rule px-2 py-2 text-[13px] hover:bg-teal-soft"
+          className="border-t border-rule px-2 py-2 text-[13px] hover:bg-ink/10"
           onClick={() => setView({ ...home(), transitionDuration: reduce ? 0 : 900, transitionInterpolator: new FlyToInterpolator() })}
         >
           Reset

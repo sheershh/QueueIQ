@@ -22,10 +22,12 @@ export interface MapData {
   byKey: Map<string, CountyProps>;
 }
 
-// One hue (teal), light to dark: share of nearby requests already withdrawn (src/queueiq/style.py
-// CROWDING_RAMP). Never orange or blue, which mean outcomes.
-export const RAMP = ["#D9ECE7", "#AFD5CB", "#7DB9AC", "#4C9A8D", "#1F7A70", "#0B5550"];
-export const NO_DATA = "#E3E6E3";
+// One hue, pale peach to deep ember: share of nearby requests already withdrawn. Ember is the
+// withdrawn colour, so the redder a county, the more of its requests have withdrawn. Checked as an
+// ordered scale on the dark panel (monotone lightness, visible steps, one hue) with the dataviz
+// palette validator. The home page's globe lights use the same scale.
+export const RAMP = ["#FCE0C4", "#F0C0A3", "#E3A082", "#D58162", "#C66041", "#B53D1C"];
+export const NO_DATA = "#1C273A";
 
 export const rgb = (hex: string, a = 255): [number, number, number, number] => [
   parseInt(hex.slice(1, 3), 16),

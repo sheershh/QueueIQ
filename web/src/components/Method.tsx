@@ -1,10 +1,11 @@
 // "How sure is this?": what was checked, with the evaluation's own numbers (src/data/site.json).
 import { bandCheckText, int, longDate, pct2, plural } from "@/lib/format";
 import type { Outcome, Site } from "@/lib/types";
+import { C } from "@/lib/palette";
 
 const REPO = "https://github.com/sheershh/QueueIQ";
 const MODEL_CARD = `${REPO}/blob/main/docs/model_card.md`;
-const COLOR: Record<Outcome, string> = { withdrawn: "#EB6834", operational: "#2A78D6" };
+const COLOR: Record<Outcome, string> = { withdrawn: C.withdrawn, operational: C.operational };
 const PHRASE: Record<Outcome, string> = {
   withdrawn: "Withdrawing within 3 years",
   operational: "Reaching operation within 3 years",
@@ -58,9 +59,9 @@ export default function Method({ site }: { site: Site }) {
   const origins = ctx.past_error_range.origins;
   return (
     <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-      <h2 className="font-display text-[40px] leading-tight font-semibold md:text-[48px]">How sure is this?</h2>
-      <p className="mt-3 max-w-[44rem] text-[19px] leading-snug">
-        Less sure than a single number suggests, which is why the answer above leads with what really happened to
+      <h1 className="text-[44px] leading-[1.04] font-medium tracking-[-0.035em] md:text-[64px]">How sure is this?</h1>
+      <p className="mt-4 max-w-[44rem] text-[18px] leading-relaxed text-ink/75">
+        Less sure than a single number suggests, which is why the answer leads with what really happened to
         comparable projects. Here is what was checked.
       </p>
 
@@ -128,10 +129,10 @@ export default function Method({ site }: { site: Site }) {
           <li>Other US regions lack the dates the model needs, so they are not covered.</li>
         </ul>
         <p className="mt-8 flex flex-wrap gap-x-8 gap-y-2 font-medium">
-          <a className="text-teal hover:underline" href={MODEL_CARD}>
+          <a className="text-sodium hover:underline" href={MODEL_CARD}>
             Read the model card
           </a>
-          <a className="text-teal hover:underline" href={REPO}>
+          <a className="text-sodium hover:underline" href={REPO}>
             Source code and evaluation
           </a>
         </p>
@@ -147,22 +148,22 @@ export function Footer({ site }: { site: Site }) {
       <div className="mx-auto max-w-[1200px] px-6 py-10 text-[14px] text-muted md:px-10">
         <p className="max-w-[60rem]">
           Data:{" "}
-          <a className="underline hover:text-teal" href={a.source}>
+          <a className="underline hover:text-sodium" href={a.source}>
             Queued Up
           </a>
           , Lawrence Berkeley National Laboratory and GridTracker,{" "}
-          <a className="underline hover:text-teal" href={a.license}>
+          <a className="underline hover:text-sodium" href={a.license}>
             CC BY 4.0
           </a>
-          . {a.changes} County and state shapes: US Census Bureau.
+          . {a.changes} County and state shapes: US Census Bureau. World land: Natural Earth.
         </p>
         <p className="mt-3">
           Outcomes as of {longDate(site.context.outcomes_as_of)}.{" "}
-          <a className="underline hover:text-teal" href={MODEL_CARD}>
+          <a className="underline hover:text-sodium" href={MODEL_CARD}>
             Model card
           </a>
           .{" "}
-          <a className="underline hover:text-teal" href={REPO}>
+          <a className="underline hover:text-sodium" href={REPO}>
             Source code
           </a>
           .

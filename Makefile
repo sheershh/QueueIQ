@@ -62,8 +62,9 @@ engine:  ## Lean engine: the deployed model as arrays + JSON for numpy-only serv
 engine-bench:  ## Size, cold-start and latency of the lean engine vs the full service
 	$(UV) run python -m queueiq.engine.bench
 
-site-data:  ## Website data from the engine and Census shapes (web/src/data/, web/public/data/; needs make engine)
+site-data:  ## Website data from the engine, queue table and shapes (web/src/data/, web/public/data/; needs make data engine)
 	$(UV) run python scripts/site_data.py
+	cd web && node scripts/build-globe.mjs
 
 vercel-bundle: site-data  ## Assemble the Vercel deployment (website + lean API) in build/vercel/ (needs make engine)
 	$(UV) run python scripts/vercel_bundle.py

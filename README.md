@@ -53,18 +53,24 @@ Details: [evaluation report](reports/evaluation.md), [model card](docs/model_car
 
 **Try it: https://queueiq-blond.vercel.app**
 
-| The opening view | Check a project | Why the model ranks it there |
+| The story | Over the county queues | Check a project |
 |---|---|---|
-| ![Home](docs/screenshots/site_home_laptop.png) | ![Answer](docs/screenshots/site_answer_laptop.png) | ![Why](docs/screenshots/site_why_laptop.png) |
+| ![Home](docs/screenshots/site_home_laptop.png) | ![Columns](docs/screenshots/site_columns_laptop.png) | ![Answer](docs/screenshots/site_answer_laptop.png) |
 
-More: ["How sure is this?" section](docs/screenshots/site_method_laptop.png),
+More: [why the model ranks a project where it does](docs/screenshots/site_why_laptop.png),
+["How sure is this?" page](docs/screenshots/site_method_laptop.png),
 [phone width](docs/screenshots/site_home_phone.png).
 
 **How to read it.**
-1. **The opening view:** the 4,380 projects that entered these four queues in 2017–2020, one square each,
-   regroup into what had happened to them five years later.
-2. **Where:** click a county on the map. Column height shows how many projects asked to connect there in
-   the 5 years before 2026; color shows how many of those already withdrew. Grey regions aren't covered.
+1. **The story (home page):** scroll to descend from orbit to the county queues. Every light is a county
+   in the 29 covered states that received requests in the five years before 2026; the taller the column,
+   the more requests, and the redder, the more of them already withdrew. On the way down: the gigawatts
+   that asked to connect and where they stood at the end of 2025, then the 4,380 projects that entered in
+   2017–2020 splitting into what had happened to them five years later. With reduced motion each chapter
+   is shown as a still (D-065).
+2. **Where:** on "Check a project", click a county on the map. Column height shows how many projects asked
+   to connect there in the 5 years before 2026; color shows how many of those already withdrew. The darker
+   states aren't covered.
 3. **What:** pick the technology, size and storage.
 4. **What to expect:** a sentence and a grid of 100 squares showing what **actually happened** to
    comparable past projects (same grid operator and technology). The model's percentages ran high on recent
@@ -73,7 +79,7 @@ More: ["How sure is this?" section](docs/screenshots/site_method_laptop.png),
    for reaching operation, weak for withdrawal (D-058).
 5. **Details:** the model's month-by-month curves with the **past-error range** (the curves redrawn with
    each of the model's 2014–2020 calibration errors; not a confidence interval, D-046), why the model ranks
-   the project where it does, and a shortlist for comparing setups. The "How sure is this?" section lays out
+   the project where it does, and a shortlist for comparing setups. The "How sure is this?" page lays out
    the evaluation results and limits.
 
 ### The API

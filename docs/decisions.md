@@ -833,3 +833,51 @@ against LBNL's "over 5 years". The full table is in `reports/eda.md`.
 - **Alternatives considered:** keeping Streamlit (above); two separate Vercel projects (cross-origin calls,
   two deployments that can drift apart); serving the page from FastAPI (no static optimisation, and the
   site's build tooling would live inside the Python function).
+
+### D-065: A three-page site whose home page is a scroll-driven 3D story (2026-12-10)
+- **What:** the site becomes three pages with a shared navigation. `/` is a story told over a real-time
+  3D globe: one continuous camera path, driven by scrolling, from orbit down to the county queues and back
+  out, with one headline per stop (the queue, the county lights, the capacity that asked to connect, the
+  2017–2020 cohort, the model's limits, a call to action). `/check` holds the tool and `/method` the
+  "How sure is this?" section; their content is unchanged. The whole site moves to a dark theme ("night
+  over the grid") in one family, Manrope. Stack added: three.js through React Three Fiber for the scene,
+  GSAP ScrollTrigger to turn scrolling into progress, Lenis for smooth scrolling.
+- **Why:** the author asked for a premium, cinematic, multi-page front end in the style of a reference
+  scroll site (a camera that descends through one scene, one headline per chapter, a thin progress line).
+  That reference most likely scrubs pre-rendered footage. Here the scene is drawn live from the data, so
+  it costs nothing and every element that looks like data is data.
+- **What each element encodes** (all computed by `scripts/site_data.py`, the `story` block of
+  `site.json` and `public/data/county-points.json`):
+  - A light (rising into a column on the descent) for each of the 1,594 counties in the 29 states the
+    model covers that had at least one request in the five years before 2026. Requests are counted across
+    every queue in the data, because crowding is about place (D-023). Column height is proportional to
+    the square root of the requests, and colour is the share already withdrawn, on the same scale as the
+    map on `/check`.
+  - The capacity bar: gigawatts that asked to connect since 2010, split by where they stood at the end of
+    2025.
+  - The cohort: one particle per project that entered in 2017–2020, coloured by its five-year outcome
+    (the same counts as D-064's opening figure).
+  - Decoration only, carrying no data: the camera moves, the stars, the atmosphere, the land dots (Natural
+    Earth via `world-atlas`, public domain; built by `web/scripts/build-globe.mjs`) and the state borders.
+- **Colours:** checked with the dataviz palette validator on the night background. The outcome colours
+  (withdrawn `#F26B38`, operational `#4C9EF5`, waiting `#66717F`) pass the lightness band, colour-blind
+  separation and contrast checks. Waiting fails the chroma floor on purpose: it is the neutral "nothing
+  yet" state. The crowding scale on the website changes from teal to a one-hue peach-to-ember ramp, which
+  passes the ordered-scale checks (monotone lightness, visible steps, one hue, contrast) on the dark panel.
+  This departs from `style.py`'s rule that the crowding scale is never orange: here ember means withdrawn
+  everywhere, so "redder means more of the county's requests withdrew" reads the same way as the outcome
+  colour. The Streamlit app and the report figures keep the teal ramp.
+- **Accessibility and fallbacks:** with reduced motion there is no smooth scrolling and the camera and text
+  jump to each chapter's finished state. A skip link goes straight to `/check`. All chapter text is in the
+  page for screen readers, and the canvas is hidden from them. Phones get their own camera framings, with
+  the text at the bottom. The tool and method pages do not use WebGL.
+- **Cost:** every library is free (three.js, React Three Fiber, Lenis: MIT; GSAP: its standard no-charge
+  licence). The pages are prerendered and static; the scene loads about 260 KB of static JSON.
+- **Supersedes:** D-064's opening figure (the 100-square regroup animation) and its light theme.
+- **Checks:** type-check, lint, unit tests and a production build; screenshots of every chapter at laptop
+  (1440 px) and phone (390 px) widths, with and without reduced motion, and of `/check` and `/method`,
+  with no console errors.
+- **Alternatives considered:** a scrubbed video or image sequence, as in the reference (needs footage,
+  heavy to load, and the images would not be data); deck.gl's globe view, already in the bundle (no free
+  camera path through a scene and no custom shaders); keeping one long page (the author asked for
+  separate pages).

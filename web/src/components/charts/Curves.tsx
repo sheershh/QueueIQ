@@ -8,8 +8,9 @@ import { useState } from "react";
 import { OUTCOME_LABELS, pct, span } from "@/lib/format";
 import type { ExplainKey, Outcome, Prediction, Site } from "@/lib/types";
 import { useWidth } from "./useWidth";
+import { C } from "@/lib/palette";
 
-const COLOR: Record<Outcome, string> = { withdrawn: "#EB6834", operational: "#2A78D6" };
+const COLOR: Record<Outcome, string> = { withdrawn: C.withdrawn, operational: C.operational };
 const ORDER: Outcome[] = ["withdrawn", "operational"];
 const RING: Record<ExplainKey, { outcome: Outcome; month: number }> = {
   withdrawn_3y: { outcome: "withdrawn", month: 36 },
@@ -30,7 +31,7 @@ export default function Curves({
   const [box, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const wide = width >= 600; // narrow screens drop the end labels (the legend above names the lines)
-  const right = wide ? 180 : 12;
+  const right = wide ? 205 : 12;
   const months = [0, ...pred.months];
   const series = (k: Outcome, f: "model" | "low" | "high") => [0, ...pred.curves[k][f]];
   const top = Math.max(...ORDER.map((k) => Math.max(...pred.curves[k].high)), 0.1);
@@ -50,8 +51,8 @@ export default function Curves({
       <svg width={width} height={H} role="img" aria-label="Chance of each outcome by months since entering the queue, with past-error ranges">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={M.left} x2={x(months.at(-1)!)} y1={y(t)} y2={y(t)} stroke="#E7EBE8" />
-            <text x={M.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={13} fill="#5C6762">
+            <line x1={M.left} x2={x(months.at(-1)!)} y1={y(t)} y2={y(t)} stroke={C.rule} />
+            <text x={M.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={13} fill={C.muted}>
               {Math.round(t * 100)}%
             </text>
           </g>
@@ -61,20 +62,20 @@ export default function Curves({
           y={M.top}
           width={x(months.at(-1)!) - x(evaluatedMonths)}
           height={H - M.bottom - M.top}
-          fill="#EEF0EE"
+          fill={C.unchecked}
         />
-        <text x={x(evaluatedMonths) + 6} y={M.top - 10} fontSize={13} fill="#5C6762">
+        <text x={x(evaluatedMonths) + 6} y={M.top - 10} fontSize={13} fill={C.muted}>
           {wide ? "Not checked against real outcomes" : "Not checked"}
         </text>
         {Array.from({ length: months.at(-1)! / 12 + 1 }, (_, i) => i * 12).map((m) => (
-          <text key={m} x={x(m)} y={H - M.bottom + 22} textAnchor="middle" fontSize={13} fill="#5C6762">
+          <text key={m} x={x(m)} y={H - M.bottom + 22} textAnchor="middle" fontSize={13} fill={C.muted}>
             {m / 12}
           </text>
         ))}
-        <text x={M.left} y={H - 2} fontSize={13} fill="#5C6762">
+        <text x={M.left} y={H - 2} fontSize={13} fill={C.muted}>
           Years since entering the queue
         </text>
-        <line x1={M.left} x2={x(months.at(-1)!)} y1={y(0)} y2={y(0)} stroke="#AEB8B3" />
+        <line x1={M.left} x2={x(months.at(-1)!)} y1={y(0)} y2={y(0)} stroke={C.axis} />
 
         {ORDER.map((k) => {
           const lo = series(k, "low");
@@ -94,7 +95,7 @@ export default function Curves({
               {wide && (
                 <>
                   <line x1={x(months[last]) + 6} x2={x(months[last]) + 20} y1={y(mid[last])} y2={y(mid[last])} stroke={COLOR[k]} strokeWidth={2} />
-                  <text x={x(months[last]) + 24} y={y(mid[last])} dy="0.32em" fontSize={14} fill="#1E2522">
+                  <text x={x(months[last]) + 24} y={y(mid[last])} dy="0.32em" fontSize={14} fill={C.ink}>
                     {OUTCOME_LABELS[k]} {pct(mid[last])}
                   </text>
                 </>
@@ -111,7 +112,7 @@ export default function Curves({
               cx={x(r.month)}
               cy={y(observed[key].observed)}
               r={6}
-              fill="#F3F5F2"
+              fill={C.panel}
               stroke={COLOR[r.outcome]}
               strokeWidth={2.5}
             >
@@ -124,9 +125,9 @@ export default function Curves({
 
         {hover !== null && (
           <g pointerEvents="none">
-            <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={H - M.bottom} stroke="#1E2522" strokeOpacity={0.4} />
+            <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={H - M.bottom} stroke={C.ink} strokeOpacity={0.4} />
             {ORDER.map((k) => (
-              <circle key={k} cx={x(hover)} cy={y(pred.curves[k].model[hover - 1])} r={4.5} fill={COLOR[k]} stroke="#F3F5F2" strokeWidth={2} />
+              <circle key={k} cx={x(hover)} cy={y(pred.curves[k].model[hover - 1])} r={4.5} fill={COLOR[k]} stroke={C.panel} strokeWidth={2} />
             ))}
           </g>
         )}
@@ -142,7 +143,7 @@ export default function Curves({
       </svg>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute top-2 z-10 w-[230px] rounded-md bg-ink px-3 py-2 text-[14px] leading-snug text-white shadow-lg"
+          className="pointer-events-none absolute top-2 z-10 w-[230px] rounded-md border border-rule bg-raised px-3 py-2 text-[14px] leading-snug text-ink shadow-lg"
           style={{ left: Math.min(x(hover) + 14, width - 240) }}
         >
           <div className="font-medium">
@@ -153,7 +154,7 @@ export default function Curves({
               <i className="mt-[7px] block h-[3px] w-3 shrink-0" style={{ background: COLOR[k] }} />
               <span>
                 {OUTCOME_LABELS[k]} {pct(pred.curves[k].model[hover - 1])}
-                <span className="block text-white/70">
+                <span className="block text-muted">
                   Past-error range {span(pred.curves[k].low[hover - 1], pred.curves[k].high[hover - 1])}
                 </span>
               </span>

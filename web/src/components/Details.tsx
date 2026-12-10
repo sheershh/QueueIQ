@@ -42,7 +42,7 @@ export default function Details({
   const [tab, setTab] = useState<Tab>("curves");
   return (
     <section className="mt-16 border-t border-rule pt-8" aria-label="Details">
-      <div role="tablist" aria-label="Details" className="flex flex-wrap gap-x-8 gap-y-2 border-b border-rule">
+      <div role="tablist" aria-label="Details" className="flex gap-x-5 overflow-x-auto border-b border-rule sm:gap-x-8">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -51,8 +51,8 @@ export default function Details({
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-[3px] pb-3 font-display text-[22px] font-semibold transition-colors ${
-              tab === t.id ? "border-teal text-ink" : "border-transparent text-muted hover:text-ink"
+            className={`-mb-px shrink-0 border-b-[3px] pb-3 font-display text-[17px] font-semibold whitespace-nowrap transition-colors sm:text-[22px] ${
+              tab === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {t.label}
@@ -118,7 +118,7 @@ function CurvesTab({ site, pred }: { site: Site; pred?: Prediction }) {
       <p className="mt-8 max-w-[52rem] border-l-[3px] border-caution pl-4 text-[15px]">
         {ctx.calibration_warning} {bandCheckText(ctx.past_error_range.final_test_check)}
       </p>
-      <button type="button" className="mt-6 font-medium text-teal hover:underline" onClick={() => setTable((t) => !t)}>
+      <button type="button" className="mt-6 font-medium text-sodium hover:underline" onClick={() => setTable((t) => !t)}>
         {table ? "Hide the table" : "Show the curves as a table"}
       </button>
       {table && (
@@ -255,7 +255,7 @@ function Shortlist({ site, project }: { site: Site; project: Project | null }) {
           type="button"
           onClick={add}
           disabled={!project || full}
-          className="rounded-md bg-teal px-4 py-2 font-medium text-white transition-colors hover:bg-teal-deep disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-ink px-4 py-2 font-medium text-paper transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Add to shortlist
         </button>
@@ -292,7 +292,7 @@ function Shortlist({ site, project }: { site: Site; project: Project | null }) {
                 </span>
                 <button
                   type="button"
-                  className="text-[15px] font-medium text-teal hover:underline"
+                  className="text-[15px] font-medium text-sodium hover:underline"
                   onClick={() => store(saved.filter((_, j) => j !== i))}
                 >
                   Remove

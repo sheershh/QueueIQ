@@ -7,8 +7,9 @@ import { useState } from "react";
 import { pct, span } from "@/lib/format";
 import type { Headline, Outcome } from "@/lib/types";
 import { useWidth } from "./useWidth";
+import { C } from "@/lib/palette";
 
-const COLOR: Record<Outcome, string> = { withdrawn: "#EB6834", operational: "#2A78D6" };
+const COLOR: Record<Outcome, string> = { withdrawn: C.withdrawn, operational: C.operational };
 const ROW = 40;
 const LABEL_W = 130;
 
@@ -33,8 +34,8 @@ export default function Compare({
       <svg width={width} height={h} role="img" aria-label={`${title} for each shortlisted setup`}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={x(t)} x2={x(t)} y1={0} y2={h - 24} stroke="#E7EBE8" />
-            <text x={x(t)} y={h - 6} fontSize={13} textAnchor="middle" fill="#5C6762">
+            <line x1={x(t)} x2={x(t)} y1={0} y2={h - 24} stroke={C.rule} />
+            <text x={x(t)} y={h - 6} fontSize={13} textAnchor="middle" fill={C.muted}>
               {Math.round(t * 100)}%
             </text>
           </g>
@@ -43,19 +44,19 @@ export default function Compare({
           const cy = i * ROW + ROW / 2;
           return (
             <g key={r.name} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
-              <rect x={0} y={cy - ROW / 2} width={width} height={ROW} fill={hover === i ? "#E7EBE8" : "transparent"} />
-              <text x={0} y={cy} dy="0.32em" fontSize={15} fill="#1E2522">
+              <rect x={0} y={cy - ROW / 2} width={width} height={ROW} fill={hover === i ? C.ruleSoft : "transparent"} />
+              <text x={0} y={cy} dy="0.32em" fontSize={15} fill={C.ink}>
                 {r.name.length > 16 ? `${r.name.slice(0, 15)}…` : r.name}
               </text>
               <line x1={x(r.h.low)} x2={x(r.h.high)} y1={cy} y2={cy} stroke={COLOR[outcome]} strokeOpacity={0.45} strokeWidth={4} strokeLinecap="round" />
-              <circle cx={x(r.h.model)} cy={cy} r={6} fill={COLOR[outcome]} stroke="#F3F5F2" strokeWidth={2} />
+              <circle cx={x(r.h.model)} cy={cy} r={6} fill={COLOR[outcome]} stroke={C.panel} strokeWidth={2} />
             </g>
           );
         })}
       </svg>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute z-10 rounded-md bg-ink px-3 py-2 text-[14px] text-white shadow-lg"
+          className="pointer-events-none absolute z-10 rounded-md border border-rule bg-raised px-3 py-2 text-[14px] text-ink shadow-lg"
           style={{ top: hover * ROW + ROW + 30, left: LABEL_W }}
         >
           <div className="font-medium">{rows[hover].name}</div>

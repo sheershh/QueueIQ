@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
+import SiteNav from "@/components/SiteNav";
 import "./globals.css";
 
-const barlow = Barlow({
+const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-barlow",
-});
-const condensed = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-barlow-condensed",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-manrope",
 });
 
 export const metadata: Metadata = {
@@ -20,10 +16,17 @@ export const metadata: Metadata = {
     "survival model that ranks a new project against recent entrants.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#070C18",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${barlow.variable} ${condensed.variable}`}>
-      <body>{children}</body>
+    <html lang="en" className={manrope.variable}>
+      <body>
+        <SiteNav />
+        {children}
+      </body>
     </html>
   );
 }
