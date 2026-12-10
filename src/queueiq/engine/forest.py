@@ -110,3 +110,82 @@ class CompactForest:
         for t in range(self.n_trees):
             total += chf[leaves[t]]
         return (total / self.n_trees)[back.ravel()]
+
+    def coalition_hazard(
+        self,
+        x: np.ndarray,
+        background: np.ndarray,
+        column_group: np.ndarray,
+        n_groups: int,
+        months: int,
+    ) -> np.ndarray:
+        """Average cumulative hazard of every mixed row used by grouped Shapley values.
+
+        For coalition S (bit g set = group g taken from `x`) and background row b, the mixed row
+        has x's columns for the groups in S and b's elsewhere. Returns (2^n_groups, len(b), months),
+        the same numbers as `cumulative_hazard` on all those rows (tests check), with far less
+        work: each tree is walked once per background row, and the walk forks only at a split
+        where x and b go different ways, sending the coalitions that contain the split's group
+        after x and the rest after b. A bit mask carries which coalitions took each path.
+        """
+        if n_groups > 7:
+            raise ValueError("coalition masks hold at most 7 groups (128 coalitions)")
+        n_coal, nb = 1 << n_groups, len(background)
+        x = np.asarray(x, dtype=np.float32)
+        bflat = np.ascontiguousarray(background, dtype=np.float32).ravel()
+        ncol = len(x)
+        # Coalitions as two 64-bit words: bit S of (lo, hi) for S < 64, S >= 64.
+        coal = np.arange(128)
+        inside = (coal[None, :] >> np.arange(n_groups)[:, None]) & 1  # (groups, 128)
+        words = np.packbits(inside.astype(np.uint8), axis=1, bitorder="little").view("<u8")
+        g_lo, g_hi = words[:, 0].copy(), words[:, 1].copy()
+        all_bits = np.packbits((coal < n_coal).astype(np.uint8), bitorder="little").view("<u8")
+
+        start = np.repeat(np.asarray(self.roots), nb).astype(np.int32)
+        node = start
+        brow = np.tile(np.arange(nb, dtype=np.int32), self.n_trees)
+        lo = np.full(len(node), all_bits[0], dtype=np.uint64)
+        hi = np.full(len(node), all_bits[1], dtype=np.uint64)
+        done = []
+        while node.size:
+            feat = self._feature[node]
+            leaf = feat < 0
+            if leaf.any():
+                done.append((brow[leaf], node[leaf], lo[leaf], hi[leaf]))
+                keep = ~leaf
+                node, brow, lo, hi, feat = node[keep], brow[keep], lo[keep], hi[keep], feat[keep]
+                if not node.size:
+                    break
+            thr = self._threshold[node]
+            to_x = x[feat] > thr
+            to_b = bflat[brow * ncol + feat] > thr
+            fork = np.flatnonzero(to_x != to_b)
+            # Coalitions holding the split's group follow x; the others fork off after b.
+            g = column_group[feat[fork]]
+            out_lo, out_hi = lo[fork] & ~g_lo[g], hi[fork] & ~g_hi[g]
+            lo[fork] &= g_lo[g]
+            hi[fork] &= g_hi[g]
+            fork_node = self._child[2 * node[fork] + to_b[fork]]
+            node = self._child[2 * node + to_x]
+            node = np.concatenate([node, fork_node])
+            brow = np.concatenate([brow, brow[fork]])
+            lo, hi = np.concatenate([lo, out_lo]), np.concatenate([hi, out_hi])
+            live = (lo | hi) != 0
+            if not live.all():
+                node, brow, lo, hi = node[live], brow[live], lo[live], hi[live]
+
+        brow, node, lo, hi = (np.concatenate(a) for a in zip(*done, strict=True))
+        rows = self._leaf[node]
+        bits = np.unpackbits(
+            np.stack([lo, hi], axis=1).astype("<u8").view(np.uint8), axis=1, bitorder="little"
+        )[:, :n_coal]
+        # Sum each background row's leaf hazards into every coalition that reached the leaf.
+        order = np.argsort(brow, kind="stable")
+        bounds = np.searchsorted(brow[order], np.arange(nb + 1))
+        out = np.empty((n_coal, nb, months))
+        for j in range(nb):
+            sel = order[bounds[j] : bounds[j + 1]]
+            out[:, j] = bits[sel].T.astype(np.float64) @ self.chf[rows[sel], :months].astype(
+                np.float64
+            )
+        return out / self.n_trees

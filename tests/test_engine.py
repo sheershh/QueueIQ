@@ -12,7 +12,7 @@ import pytest
 
 from queueiq import config
 from queueiq.engine import OUT_DIR
-from queueiq.engine.core import Engine, EngineInputError
+from queueiq.engine.core import Engine
 from queueiq.engine.export import export
 from queueiq.engine.forest import CompactForest
 from queueiq.models.base import GRID
@@ -156,7 +156,7 @@ def test_input_problems_match(pair, change):
     p = ProjectInput(**{"iso": "PJM", "state": "VA", "fuel": "solar", "capacity_mw": 100, **change})
     with pytest.raises(InputError) as want:
         svc.predict(p)
-    with pytest.raises(EngineInputError) as got:
+    with pytest.raises(InputError) as got:
         eng.predict(eng_input(p))
     assert got.value.problems == want.value.problems
     assert not hasattr(eng, "hist")  # the engine never needs the queue data

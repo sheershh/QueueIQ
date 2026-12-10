@@ -1,0 +1,3 @@
+# Never upload local env files (vercel link writes .env.local with a token)
+.env*
+__pycache__/

@@ -62,6 +62,15 @@ engine:  ## Lean engine: the deployed model as arrays + JSON for numpy-only serv
 engine-bench:  ## Size, cold-start and latency of the lean engine vs the full service
 	$(UV) run python -m queueiq.engine.bench
 
+vercel-bundle:  ## Assemble the Vercel deployment of the lean API in build/vercel/ (needs make engine)
+	$(UV) run python scripts/vercel_bundle.py
+
+deploy-api: vercel-bundle  ## Deploy the lean API to Vercel production (free Hobby plan, vercel CLI)
+	cd build/vercel && vercel deploy --prod --yes
+
+load-test:  ## Load test a deployed API and write reports/load_test.md: make load-test URL=https://...
+	$(UV) run python scripts/load_test.py $(URL)
+
 geo:  ## County/state shapes for the map from Census files (src/queueiq/app/assets/)
 	$(UV) run python scripts/build_geo.py
 

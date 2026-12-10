@@ -18,17 +18,10 @@ from queueiq.engine.forest import CompactForest
 from queueiq.evaluation.recalibrate import CAUSE_KEYS, apply_scaling, past_error_band
 from queueiq.explain.groups import describe
 from queueiq.models.combine import cif_from_cumulative_hazards
+from queueiq.service.schema import InputError
 
 MIN_POINTS = 0.5  # same as explain/text.py: smaller contributions are not mentioned
 CAUSE_CODES = {"operational": 1, "withdrawn": 2}
-
-
-class EngineInputError(ValueError):
-    """Input is well-formed but outside what the model can answer (same as InputError)."""
-
-    def __init__(self, problems: list[str]):
-        self.problems = problems
-        super().__init__("; ".join(problems))
 
 
 def project_defaults(p: dict) -> dict:
@@ -81,6 +74,9 @@ class Engine:
         self.col = {c: i for i, c in enumerate(self.columns)}
         self.grid = np.asarray(self.spec["grid"])
         self.groups = list(self.spec["group_columns"])
+        self.column_group = np.empty(len(self.columns), dtype=np.int64)
+        for i, g in enumerate(self.groups):
+            self.column_group[self.spec["group_columns"][g]] = i
         self.counties = {s: v for s, v in self.spec["counties"].items()}
 
     # -- inputs ---------------------------------------------------------------------------
@@ -129,7 +125,7 @@ class Engine:
                 "project the model was trained on."
             )
         if problems:
-            raise EngineInputError(problems)
+            raise InputError(problems)
 
     def raw_features(self, p: dict) -> dict:
         """The model's raw features for p (what service.features.project_features returns)."""
@@ -238,16 +234,16 @@ class Engine:
     def compare(self, projects: list[dict]) -> list[dict]:
         max_compare = self.options_dict["max_compare"]
         if not 1 <= len(projects) <= max_compare:
-            raise EngineInputError([f"Compare between 1 and {max_compare} projects."])
+            raise InputError([f"Compare between 1 and {max_compare} projects."])
         projects = [project_defaults(p) for p in projects]
         problems, rows = [], []
         for p in projects:
             try:
                 rows.append(self.transform(self.raw_features(p)))
-            except EngineInputError as e:
+            except InputError as e:
                 problems += [f"{p['name']}: {msg}" for msg in e.problems]
         if problems:
-            raise EngineInputError(problems)
+            raise InputError(problems)
         preds = self._predict_rows(np.stack(rows))
         return [
             {"project": p, "county": self.county_info(p), **r}
@@ -287,21 +283,20 @@ class Engine:
     # -- explanation ----------------------------------------------------------------------
     def shapley(self, z: np.ndarray) -> dict:
         """Exact grouped Shapley values (explain/shapley.explain) in preprocessed space: each
-        group is a fixed set of columns, so swapping raw features or their columns is the same."""
-        cols = [self.spec["group_columns"][g] for g in self.groups]
-        B = self.background
-        n, masks = len(cols), np.arange(2 ** len(cols))
-        frame = np.repeat(B[None], len(masks), axis=0)  # (masks, background, columns)
-        for g, c in enumerate(cols):
-            use = np.flatnonzero((masks >> g) & 1)
-            frame[np.ix_(use, np.arange(len(B)), c)] = z[c]
+        group is a fixed set of columns, so swapping raw features or their columns is the same.
+        The forests score all 2^groups x background mixed rows by a forking tree walk
+        (CompactForest.coalition_hazard) instead of row by row."""
         targets = self.spec["targets"]
-        cif = self.predict_cif(
-            frame.reshape(-1, B.shape[1]), months=max(h for _, h, _ in targets.values())
-        )
+        months = max(h for _, h, _ in targets.values())
+        n, B = len(self.groups), self.background
+        H = {
+            k: f.coalition_hazard(z, B, self.column_group, n, months).reshape(-1, months)
+            for k, f in self.forests.items()
+        }
+        cif = cif_from_cumulative_hazards(H["operational"], H["withdrawn"])
         result, prediction, baseline = {}, {}, {}
         for target, (k, h, _) in targets.items():
-            v = cif[k][:, h - 1].reshape(len(masks), len(B)).mean(axis=1)
+            v = cif[k][:, h - 1].reshape(2**n, len(B)).mean(axis=1)
             result[target] = dict(zip(self.groups, shapley_from_values(v, n), strict=True))
             prediction[target], baseline[target] = float(v[-1]), float(v[0])
         return {"phi": result, "prediction": prediction, "baseline": baseline}
