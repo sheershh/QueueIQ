@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * QueueIQ visual system.
+ * Cool survey-paper surfaces and green-black ink; teal for anything you can act on and for the map.
+ * Orange and blue are reserved for the two outcomes (withdrawn, operating) and grey for still
+ * waiting: the same colors as every chart in the repository (src/queueiq/style.py).
+ * One family, Barlow (drawn from US highway and transit signs); its condensed cut carries the
+ * headlines and figures.
+ */
+@theme inline {
+  --font-sans: var(--font-barlow);
+  --font-display: var(--font-barlow-condensed);
+
+  --color-paper: #f3f5f2;
+  --color-panel: #ffffff;
+  --color-ink: #1e2522;
+  --color-muted: #5c6762;
+  --color-rule: #d8ddda;
+  --color-rule-soft: #e7ebe8;
+  --color-teal: #0e6b66;
+  --color-teal-deep: #0a4f4b;
+  --color-teal-soft: #e1eeeb;
+  --color-withdrawn: #eb6834;
+  --color-operational: #2a78d6;
+  --color-waiting: #b9b8b0;
+  --color-caution: #8a5a00;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--color-teal-soft);
+}
+
+/* Outcome squares (history grid and legends). */
+.cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  transition: background-color 380ms ease;
+  transition-delay: calc(var(--i, 0) * 6ms);
+}
+.cell-withdrawn {
+  background: var(--color-withdrawn);
+}
+.cell-operational {
+  background: var(--color-operational);
+}
+.cell-waiting {
+  background: var(--color-waiting);
+}

@@ -799,3 +799,37 @@ against LBNL's "over 5 years". The full table is in `reports/eda.md`.
   varying `name` or capacity; each such request runs the function once (about 20 ms for a prediction,
   0.65 s for an explanation). Rate limiting with Vercel Firewall is a next step. `make vercel-bundle`
   keeps `.env*` files out of uploads (`vercel link` writes a token to `.env.local`).
+
+### D-064: Replace the Streamlit page with a Next.js site on the same Vercel project
+- **What:** `web/` is a one-page Next.js site: an opening figure (the 4,380 projects that entered the
+  CAISO, MISO, PJM and SPP queues in 2017-2020, one square each, regrouped into what happened to them
+  within five years), the tool (3D county map as the location picker, technology, size and storage, then
+  the history-first answer from D-057: comparable past projects' real outcomes and the model's
+  percentile ranking with its evidence label), details tabs (month-by-month curves with the past-error
+  range, grouped Shapley explanations, a shortlist of up to 5 setups), a "How sure is this?" section with
+  the evaluation's own numbers, and the data attribution. Stack: Next.js 16, React 19, Tailwind 4,
+  deck.gl for the map, d3-scale and d3-shape for SVG charts.
+- **Why:** the Streamlit page could not be shaped beyond its widgets (no landing view, little control over
+  layout or motion) and needed the full 1.1 GB model. The site is static and calls the cached API (D-063),
+  so it costs nothing to serve.
+- **Supersedes:** the frontend rule "no hero banner; the first screen is the tool". The author asked for a
+  home page with motion. The opening figure is data, not decoration: every square is a real project, and
+  "Check a project" is one click away. It is the only animation that plays by itself, and it is skipped
+  when the reader's system asks for reduced motion.
+- **Data:** `make site-data` (`scripts/site_data.py`) writes `web/src/data/site.json` (opening cohort,
+  input options, evaluation numbers, from `build/engine/`) and `web/public/data/` (county and state shapes
+  with request counts). They are generated, so they are gitignored like the engine files. Every number on
+  the page comes from these files or the API.
+- **Deployment:** one Vercel project with two services: `web` (Next.js) and `api` (the FastAPI engine).
+  Top-level rewrites send `/api/*` to the API and everything else to the site, so the browser calls the
+  same origin and the two always deploy together. Services is in beta on all plans; this setup uses only
+  public routes, with no service bindings, so nothing is billed beyond the free Hobby plan.
+  `make deploy` replaces `make deploy-api`. The page itself is prerendered, so only API calls run
+  functions; the CDN still answers repeat requests (checked after deploying: `x-vercel-cache: HIT`).
+- **Checks:** type-check, lint, unit tests for the formatting helpers, a production build, screenshots at
+  laptop (1440 px) and phone (390 px) widths, and a browser script that picks a county on the map, opens
+  the explanation, builds a two-item shortlist and enters invalid capacities, run against the local and
+  the live site with no console errors.
+- **Alternatives considered:** keeping Streamlit (above); two separate Vercel projects (cross-origin calls,
+  two deployments that can drift apart); serving the page from FastAPI (no static optimisation, and the
+  site's build tooling would live inside the Python function).

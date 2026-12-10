@@ -1,5 +1,5 @@
 # Every pipeline step is a make target. Later phases add: data, features, train, evaluate, app.
-.PHONY: help setup data eda features train evaluate-dev evaluate evaluate-render error-range explain api app screenshots assets geo lint format test check clean
+.PHONY: help setup data eda features train evaluate-dev evaluate evaluate-render error-range explain api app screenshots assets geo engine engine-bench site-data vercel-bundle deploy load-test lint format test check clean
 
 UV ?= uv
 
@@ -62,10 +62,13 @@ engine:  ## Lean engine: the deployed model as arrays + JSON for numpy-only serv
 engine-bench:  ## Size, cold-start and latency of the lean engine vs the full service
 	$(UV) run python -m queueiq.engine.bench
 
-vercel-bundle:  ## Assemble the Vercel deployment of the lean API in build/vercel/ (needs make engine)
+site-data:  ## Website data from the engine and Census shapes (web/src/data/, web/public/data/; needs make engine geo)
+	$(UV) run python scripts/site_data.py
+
+vercel-bundle: site-data  ## Assemble the Vercel deployment (website + lean API) in build/vercel/ (needs make engine)
 	$(UV) run python scripts/vercel_bundle.py
 
-deploy-api: vercel-bundle  ## Deploy the lean API to Vercel production (free Hobby plan, vercel CLI)
+deploy: vercel-bundle  ## Deploy the website and API to Vercel production (free Hobby plan, vercel CLI)
 	cd build/vercel && vercel deploy --prod --yes
 
 load-test:  ## Load test a deployed API and write reports/load_test.md: make load-test URL=https://...
