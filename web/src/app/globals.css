@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/*
+ * QueueIQ visual system: night over the grid.
+ * The site is told the way the grid looks from orbit at night. Deep night blue, not black;
+ * sodium-lamp amber for county lights and links; ember for withdrawn, electric blue for
+ * projects that connected, slate for still waiting (checked for dark-mode lightness, colour-blind
+ * separation and contrast with the dataviz palette validator). Controls are neutral starlight so
+ * they never borrow an outcome colour. One family, Manrope.
+ */
+@theme inline {
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-manrope);
+
+  --color-paper: #070c18;
+  --color-panel: #0d1526;
+  --color-raised: #121c30;
+  --color-ink: #e8eef6;
+  --color-muted: #93a0b4;
+  --color-rule: #1e2a3e;
+  --color-rule-soft: #152033;
+  --color-sodium: #f6c177;
+  --color-withdrawn: #f26b38;
+  --color-operational: #4c9ef5;
+  --color-waiting: #66717f;
+  --color-caution: #f6c177;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  letter-spacing: -0.025em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sodium);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: rgb(246 193 119 / 0.3);
+}
+
+/* Small spaced capitals: navigation and the scroll cue only (as in the brief's reference). */
+.caps {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Outcome squares (history grid and legends). */
+.cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  transition: background-color 380ms ease;
+  transition-delay: calc(var(--i, 0) * 6ms);
+}
+.cell-withdrawn {
+  background: var(--color-withdrawn);
+}
+.cell-operational {
+  background: var(--color-operational);
+}
+.cell-waiting {
+  background: var(--color-waiting);
+}
+
+/* Lenis smooth scrolling (home page). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Home page scroll cue: a short line that drips downwards. */
+.scroll-cue {
+  animation: scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  transform-origin: top;
+}
+@keyframes scroll-cue {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}

@@ -749,3 +749,135 @@ against LBNL's "over 5 years". The full table is in `reports/eda.md`.
   that version; no effect seen.
 - Streamlit Cloud added `.devcontainer/devcontainer.json` (its Codespaces template) to the repository
   under the author's account; it is kept and only matters if the repo is opened in Codespaces.
+
+### D-062: Serve the deployed forest from plain arrays with numpy (lean engine)
+- **What:** `make engine` exports the deployed cause-specific random survival forests (2 x 300 trees,
+  about 124,000 leaves) as arrays: each node's split column, threshold and children, and each leaf's
+  cumulative hazard on the 96-month grid. Preprocessing, explanation groups, the congestion features of
+  every county a user can pick, and the service's metadata are exported as JSON. `queueiq.engine.Engine`
+  answers predict, compare, explain, percentiles, history, options and context from those files with
+  numpy alone (no pandas, scikit-learn, scikit-survival or queue data at prediction time).
+- **Why:** the full model needs about 1.1 GB of memory and a 2+ second start, which ruled out every free
+  host except Streamlit Community Cloud. The lean engine fits a small serverless function, so the app can
+  scale to many users at no cost.
+- **Same model, same answers:** the forest averages its trees' cumulative hazards and the service then
+  reads them on the monthly grid; reading each leaf on the grid first gives identical numbers. Splits use
+  float32 inputs against float64 thresholds, exactly as scikit-learn does. `tests/test_engine.py` checks
+  the engine against the full service (synthetic model in CI; the deployed model locally): predictions,
+  past-error ranges, percentiles, comparable history, input errors and the explanation text all agree to
+  within 1e-6 (leaf hazards are stored as float32). The Phase 5 evaluation therefore still describes the
+  served model; nothing was refitted.
+- **Speed and size:** `make engine-bench` writes `reports/engine_benchmark.md` (generated numbers). The walk
+  down the trees processes all trees and rows together and drops finished paths; explanations score each
+  distinct coalition row once (about 43% of the 8,192 rows repeat).
+- **Alternatives considered:** distilling the forest into a smaller surrogate model (would change the
+  predictions and need a new evaluation); precomputing answers for a grid of inputs (capacity is continuous
+  and explanations would take days to precompute); a paid server for the full model (not zero-cost).
+
+### D-063: Host the lean engine as a cached serverless API on Vercel (free Hobby plan)
+- **What:** `queueiq.engine.api` serves the lean engine (D-062) with FastAPI under `/api/v1`: the same
+  answers and input errors as `api/main.py` (tests/test_engine_api.py compares them), plus GET versions
+  of predict, explain, percentiles and comparable history. `make deploy-api` builds `build/vercel/`
+  (entry point, pinned requirements, exactly the 14 modules the API imports, the 55 MB engine files)
+  and deploys it with the Vercel CLI, so the arrays never enter git. Live: https://queueiq-blond.vercel.app.
+  `ProjectInput` and `InputError` moved to `service/schema.py` (no pandas) so both APIs share them.
+- **Caching:** a successful GET depends only on its URL and the model build, so it is sent with
+  `s-maxage` of a year (browsers: one hour). Vercel empties its CDN cache on every deployment, so a cached
+  answer never outlives its model. Errors are never cached, and unknown query parameters are rejected
+  (422). Building one canonical URL per project (parameter order, number format) is the client's job.
+- **Region:** functions run in iad1 (Washington, D.C.): the model is about US projects and its users are
+  US developers. Cached answers are served from the CDN location nearest the user.
+- **Explanations under load:** the first load test (16 new explanations at once) had 6 of 60 time out at
+  30 s, median 20 s: the host packs concurrent requests onto one 1-vCPU instance. Explanations now walk
+  each tree once per background row and fork only where the project and that row would split
+  differently (`CompactForest.coalition_hazard`; identical leaves, checked in tests). Server time for a
+  PJM/VA solar explanation fell from about 2.0 s to 0.65 s, and the rerun had 60/60 succeed (median 5.1 s
+  at 16 concurrent). `reports/load_test.md` holds the latest run.
+- **Not used:** Vercel's per-function `maxConcurrency` (beta, "subject to different pricing", which
+  conflicts with the zero-cost rule); a separate function for explanations (possible later).
+- **Limits:** the account has no payment method, so nothing can be billed. Anyone can skip the cache by
+  varying `name` or capacity; each such request runs the function once (about 20 ms for a prediction,
+  0.65 s for an explanation). Rate limiting with Vercel Firewall is a next step. `make vercel-bundle`
+  keeps `.env*` files out of uploads (`vercel link` writes a token to `.env.local`).
+
+### D-064: Replace the Streamlit page with a Next.js site on the same Vercel project
+- **What:** `web/` is a one-page Next.js site: an opening figure (the 4,380 projects that entered the
+  CAISO, MISO, PJM and SPP queues in 2017-2020, one square each, regrouped into what happened to them
+  within five years), the tool (3D county map as the location picker, technology, size and storage, then
+  the history-first answer from D-057: comparable past projects' real outcomes and the model's
+  percentile ranking with its evidence label), details tabs (month-by-month curves with the past-error
+  range, grouped Shapley explanations, a shortlist of up to 5 setups), a "How sure is this?" section with
+  the evaluation's own numbers, and the data attribution. Stack: Next.js 16, React 19, Tailwind 4,
+  deck.gl for the map, d3-scale and d3-shape for SVG charts.
+- **Why:** the Streamlit page could not be shaped beyond its widgets (no landing view, little control over
+  layout or motion) and needed the full 1.1 GB model. The site is static and calls the cached API (D-063),
+  so it costs nothing to serve.
+- **Supersedes:** the frontend rule "no hero banner; the first screen is the tool". The author asked for a
+  home page with motion. The opening figure is data, not decoration: every square is a real project, and
+  "Check a project" is one click away. It is the only animation that plays by itself, and it is skipped
+  when the reader's system asks for reduced motion.
+- **Data:** `make site-data` (`scripts/site_data.py`) writes `web/src/data/site.json` (opening cohort,
+  input options, evaluation numbers, from `build/engine/`) and `web/public/data/` (county and state shapes
+  with request counts). They are generated, so they are gitignored like the engine files. Every number on
+  the page comes from these files or the API.
+- **Deployment:** one Vercel project with two services: `web` (Next.js) and `api` (the FastAPI engine).
+  Top-level rewrites send `/api/*` to the API and everything else to the site, so the browser calls the
+  same origin and the two always deploy together. Services is in beta on all plans; this setup uses only
+  public routes, with no service bindings, so nothing is billed beyond the free Hobby plan.
+  `make deploy` replaces `make deploy-api`. The page itself is prerendered, so only API calls run
+  functions; the CDN still answers repeat requests (checked after deploying: `x-vercel-cache: HIT`).
+- **Checks:** type-check, lint, unit tests for the formatting helpers, a production build, screenshots at
+  laptop (1440 px) and phone (390 px) widths, and a browser script that picks a county on the map, opens
+  the explanation, builds a two-item shortlist and enters invalid capacities, run against the local and
+  the live site with no console errors.
+- **Alternatives considered:** keeping Streamlit (above); two separate Vercel projects (cross-origin calls,
+  two deployments that can drift apart); serving the page from FastAPI (no static optimisation, and the
+  site's build tooling would live inside the Python function).
+
+### D-065: A three-page site whose home page is a scroll-driven 3D story (2026-12-10)
+- **What:** the site becomes three pages with a shared navigation. `/` is a story told over a real-time
+  3D globe: one continuous camera path, driven by scrolling, from orbit down to the county queues and back
+  out, with one headline per stop (the queue, the county lights, the capacity that asked to connect, the
+  2017–2020 cohort, the model's limits, a call to action). `/check` holds the tool and `/method` the
+  "How sure is this?" section; their content is unchanged. The whole site moves to a dark theme ("night
+  over the grid") in one family, Manrope. Stack added: three.js through React Three Fiber for the scene,
+  GSAP ScrollTrigger to turn scrolling into progress, Lenis for smooth scrolling.
+- **Why:** the author asked for a premium, cinematic, multi-page front end in the style of a reference
+  scroll site (a camera that descends through one scene, one headline per chapter, a thin progress line).
+  That reference most likely scrubs pre-rendered footage. Here the scene is drawn live from the data, so
+  it costs nothing and every element that looks like data is data.
+- **What each element encodes** (all computed by `scripts/site_data.py`, the `story` block of
+  `site.json` and `public/data/county-points.json`):
+  - A light (rising into a column on the descent) for each of the 1,594 counties in the 29 states the
+    model covers that had at least one request in the five years before 2026. Requests are counted across
+    every queue in the data, because crowding is about place (D-023). Column height is proportional to
+    the square root of the requests, and colour is the share already withdrawn, on the same scale as the
+    map on `/check`.
+  - The capacity bar: gigawatts that asked to connect since 2010, split by where they stood at the end of
+    2025.
+  - The cohort: one particle per project that entered in 2017–2020, coloured by its five-year outcome
+    (the same counts as D-064's opening figure).
+  - Decoration only, carrying no data: the camera moves, the stars, the atmosphere, the land dots (Natural
+    Earth via `world-atlas`, public domain; built by `web/scripts/build-globe.mjs`) and the state borders.
+- **Colours:** checked with the dataviz palette validator on the night background. The outcome colours
+  (withdrawn `#F26B38`, operational `#4C9EF5`, waiting `#66717F`) pass the lightness band, colour-blind
+  separation and contrast checks. Waiting fails the chroma floor on purpose: it is the neutral "nothing
+  yet" state. The crowding scale on the website changes from teal to a one-hue peach-to-ember ramp, which
+  passes the ordered-scale checks (monotone lightness, visible steps, one hue, contrast) on the dark panel.
+  This departs from `style.py`'s rule that the crowding scale is never orange: here ember means withdrawn
+  everywhere, so "redder means more of the county's requests withdrew" reads the same way as the outcome
+  colour. The Streamlit app and the report figures keep the teal ramp.
+- **Accessibility and fallbacks:** with reduced motion there is no smooth scrolling and the camera and text
+  jump to each chapter's finished state. A skip link goes straight to `/check`. All chapter text is in the
+  page for screen readers, and the canvas is hidden from them. Phones get their own camera framings, with
+  the text at the bottom. The tool and method pages do not use WebGL.
+- **Cost:** every library is free (three.js, React Three Fiber, Lenis: MIT; GSAP: its standard no-charge
+  licence). The pages are prerendered and static; the scene loads about 260 KB of static JSON.
+- **Supersedes:** D-064's opening figure (the 100-square regroup animation) and its light theme.
+- **Checks:** type-check, lint, unit tests and a production build; screenshots of every chapter at laptop
+  (1440 px) and phone (390 px) widths, with and without reduced motion, and of `/check` and `/method`,
+  with no console errors.
+- **Alternatives considered:** a scrubbed video or image sequence, as in the reference (needs footage,
+  heavy to load, and the images would not be data); deck.gl's globe view, already in the bundle (no free
+  camera path through a scene and no custom shaders); keeping one long page (the author asked for
+  separate pages).

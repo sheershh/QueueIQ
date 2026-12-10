@@ -1,5 +1,5 @@
 # Every pipeline step is a make target. Later phases add: data, features, train, evaluate, app.
-.PHONY: help setup data eda features train evaluate-dev evaluate evaluate-render error-range explain api app screenshots assets geo lint format test check clean
+.PHONY: help setup data eda features train evaluate-dev evaluate evaluate-render error-range explain api app screenshots assets geo engine engine-bench engine-api site-data site-dev site-screenshots vercel-bundle deploy load-test lint format test check clean
 
 UV ?= uv
 
@@ -55,6 +55,34 @@ screenshots:  ## Dashboard screenshots at laptop and phone width (app must be ru
 
 assets:  ## Build the hosted app's model + data files and their checksums (build/assets/)
 	$(UV) run python scripts/release_assets.py
+
+engine:  ## Lean engine: the deployed model as arrays + JSON for numpy-only serving (build/engine/)
+	$(UV) run python -m queueiq.engine.export
+
+engine-bench:  ## Size, cold-start and latency of the lean engine vs the full service
+	$(UV) run python -m queueiq.engine.bench
+
+site-data:  ## Website data from the engine, queue table and shapes (web/src/data/, web/public/data/; needs make data engine)
+	$(UV) run python scripts/site_data.py
+	cd web && node scripts/build-globe.mjs
+
+vercel-bundle: site-data  ## Assemble the Vercel deployment (website + lean API) in build/vercel/ (needs make engine)
+	$(UV) run python scripts/vercel_bundle.py
+
+deploy: vercel-bundle  ## Deploy the website and API to Vercel production (free Hobby plan, vercel CLI)
+	cd build/vercel && vercel deploy --prod --yes
+
+engine-api:  ## Serve the lean API locally on http://localhost:8000 (needs make engine)
+	$(UV) run uvicorn --factory queueiq.engine.api:local_app --port 8000
+
+site-dev:  ## Run the website locally on http://localhost:3000; /api goes to make engine-api (needs Node.js)
+	cd web && npm ci && npm run dev
+
+site-screenshots:  ## README screenshots of the website (docs/screenshots/site_*.png; needs Google Chrome)
+	cd web && node scripts/readme-shots.mjs $(or $(URL),https://queueiq-blond.vercel.app) ../docs/screenshots
+
+load-test:  ## Load test a deployed API and write reports/load_test.md: make load-test URL=https://...
+	$(UV) run python scripts/load_test.py $(URL)
 
 geo:  ## County/state shapes for the map from Census files (src/queueiq/app/assets/)
 	$(UV) run python scripts/build_geo.py
