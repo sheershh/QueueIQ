@@ -56,6 +56,12 @@ screenshots:  ## Dashboard screenshots at laptop and phone width (app must be ru
 assets:  ## Build the hosted app's model + data files and their checksums (build/assets/)
 	$(UV) run python scripts/release_assets.py
 
+engine:  ## Lean engine: the deployed model as arrays + JSON for numpy-only serving (build/engine/)
+	$(UV) run python -m queueiq.engine.export
+
+engine-bench:  ## Size, cold-start and latency of the lean engine vs the full service
+	$(UV) run python -m queueiq.engine.bench
+
 geo:  ## County/state shapes for the map from Census files (src/queueiq/app/assets/)
 	$(UV) run python scripts/build_geo.py
 

@@ -749,3 +749,27 @@ against LBNL's "over 5 years". The full table is in `reports/eda.md`.
   that version; no effect seen.
 - Streamlit Cloud added `.devcontainer/devcontainer.json` (its Codespaces template) to the repository
   under the author's account; it is kept and only matters if the repo is opened in Codespaces.
+
+### D-062: Serve the deployed forest from plain arrays with numpy (lean engine)
+- **What:** `make engine` exports the deployed cause-specific random survival forests (2 x 300 trees,
+  about 124,000 leaves) as arrays: each node's split column, threshold and children, and each leaf's
+  cumulative hazard on the 96-month grid. Preprocessing, explanation groups, the congestion features of
+  every county a user can pick, and the service's metadata are exported as JSON. `queueiq.engine.Engine`
+  answers predict, compare, explain, percentiles, history, options and context from those files with
+  numpy alone (no pandas, scikit-learn, scikit-survival or queue data at prediction time).
+- **Why:** the full model needs about 1.1 GB of memory and a 2+ second start, which ruled out every free
+  host except Streamlit Community Cloud. The lean engine fits a small serverless function, so the app can
+  scale to many users at no cost.
+- **Same model, same answers:** the forest averages its trees' cumulative hazards and the service then
+  reads them on the monthly grid; reading each leaf on the grid first gives identical numbers. Splits use
+  float32 inputs against float64 thresholds, exactly as scikit-learn does. `tests/test_engine.py` checks
+  the engine against the full service (synthetic model in CI; the deployed model locally): predictions,
+  past-error ranges, percentiles, comparable history, input errors and the explanation text all agree to
+  within 1e-6 (leaf hazards are stored as float32). The Phase 5 evaluation therefore still describes the
+  served model; nothing was refitted.
+- **Speed and size:** `make engine-bench` writes `reports/engine_benchmark.md` (generated numbers). The walk
+  down the trees processes all trees and rows together and drops finished paths; explanations score each
+  distinct coalition row once (about 43% of the 8,192 rows repeat).
+- **Alternatives considered:** distilling the forest into a smaller surrogate model (would change the
+  predictions and need a new evaluation); precomputing answers for a grid of inputs (capacity is continuous
+  and explanations would take days to precompute); a paid server for the full model (not zero-cost).
