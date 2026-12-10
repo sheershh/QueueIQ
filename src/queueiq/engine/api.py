@@ -118,3 +118,10 @@ def create_app(folder: Path) -> FastAPI:
         return {"projects": engine.compare([p.model_dump() for p in req.projects])}
 
     return app
+
+
+def local_app() -> FastAPI:
+    """The API over build/engine/ for local development (`make engine-api`)."""
+    from queueiq.engine import OUT_DIR
+
+    return create_app(OUT_DIR)

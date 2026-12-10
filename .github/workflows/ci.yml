@@ -41,3 +41,24 @@ jobs:
             streamlit run src/queueiq/app/main.py --server.port 8501 --server.address 0.0.0.0
           for i in $(seq 1 30); do curl -sf localhost:8501/_stcore/health && exit 0; sleep 2; done
           docker logs app; exit 1
+
+  web:
+    # Lint and unit tests for the website. The full build needs the site's data, which is generated
+    # from the trained model (make site-data) and never committed, so it runs before each deploy instead.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Lint
+        run: npx eslint
+      - name: Unit tests
+        run: npm test
